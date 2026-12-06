@@ -24,6 +24,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           dart: "true"
+          node: "true"
       - name: Version from tag
         id: v
         run: echo "version=${GITHUB_REF_NAME#v}" | tee -a "$GITHUB_OUTPUT"
@@ -41,6 +42,12 @@ jobs:
         run: |
           scripts/build-dart-package.sh "$VERSION" build/dart-dist
           cp build/dart-dist/*.tar.gz build/release/
+
+      # npm tarball of the generated TypeScript (CommonJS + .d.ts).
+      - name: npm package
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: scripts/build-npm-package.sh "$VERSION" build/release
 
       # The compat job of the next release reads these (PLAN.md §4, job 7).
       - name: Fixtures
@@ -75,7 +82,13 @@ jobs:
               version: ^$VERSION
           \`\`\`
 
-          Assets: Python wheel and sdist, Dart archive (\`teashop_orders-dart-$VERSION.tar.gz\`), golden fixtures (\`fixtures-v$VERSION.tar.gz\`).
+          TypeScript / JavaScript (npm, CommonJS with types):
+
+          \`\`\`bash
+          npm install https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/teashop-orders-$VERSION.tgz
+          \`\`\`
+
+          Assets: Python wheel and sdist, Dart archive (\`teashop_orders-dart-$VERSION.tar.gz\`), npm tarball (\`teashop-orders-$VERSION.tgz\`), golden fixtures (\`fixtures-v$VERSION.tar.gz\`).
           MD
           gh release create "$GITHUB_REF_NAME" build/release/* \
             --verify-tag --title "$GITHUB_REF_NAME" --notes-file build/notes.md --generate-notes

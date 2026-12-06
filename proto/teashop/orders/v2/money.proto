@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+// teashop.orders.v2: order events, major version 2.
+// Topic persistent://teashop/orders/events-v2. Fory type IDs 200-299.
+// Rules: README.md, "Schema rules". Changes from v1: README.md, "v2".
+package teashop.orders.v2;
+
+import "fory/options.proto";
+
+// Compatible mode: readers skip unknown fields and fill missing ones with
+// defaults, so added fields are a minor change.
+option (fory.file).evolving = true;
+
+// An amount in the smallest unit of its currency (cents for EUR).
+message Money {
+  option (fory.message).id = 204;
+
+  sint64 amount_minor = 1;
+  // ISO 4217 code, e.g. "EUR".
+  string currency = 2;
+}

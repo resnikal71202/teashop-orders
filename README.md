@@ -7,14 +7,35 @@ generates Apache Fory code from it for every language.
 | Proto package | Topic | Fory type IDs |
 |---|---|---|
 | `teashop.orders.v1` | `persistent://teashop/orders/events-v1` | 100–199 |
+| `teashop.orders.v2` | `persistent://teashop/orders/events-v2` | 200–299 |
+
+v2 adds `Money` (amount + currency), the statuses PACKED and DELIVERED and
+`OrderEvent.previous_status`. Since 1.1.0 the producer publishes both
+(dual publish): every v2 event goes to events-v2, and its v1 mapping goes to events-v1
+if the v1 status changed (`V1Mapping`: PACKED → PAID, DELIVERED → SHIPPED; no
+v1 event for PAID → PACKED and SHIPPED → DELIVERED). v1 consumers see the same
+lifecycle and the same bytes as before.
+
+## Producer
+
+```
+submit(order) ─put─▶ queue[i] ─take─▶ worker-i ─▶ OrderLifecycle ─▶ DualPublisher ─▶ events-v2
+clock ─(Advance after --step-ms)─put─┘           (state per order)                  └▶ events-v1
+```
+
+`OrderPipeline` has one bounded `LinkedBlockingQueue` per worker thread. An order
+always goes to worker `floorMod(orderId.hashCode(), n)`, so one thread owns its
+state and its events stay in order. A full queue blocks `submit` (backpressure).
+`OrderLifecycle` is the v2 state machine: PLACED → PAID → PACKED → SHIPPED →
+DELIVERED, or PLACED → CANCELLED (`--cancel-rate`).
 
 ## Setup
 
 Needs JDK 21, [uv](https://docs.astral.sh/uv/), buf and lefthook; the Dart package and
-the Dart xlang check also need the Dart SDK (≥ 3.7):
+the Dart xlang check also need the Dart SDK (≥ 3.7), the npm package Node.js (≥ 22):
 
 ```bash
-brew install openjdk@21 uv buf lefthook
+brew install openjdk@21 uv buf lefthook node
 lefthook install
 uv sync
 ```
@@ -23,17 +44,22 @@ uv sync
 
 ```bash
 ./gradlew build                                  # generates Fory code, compiles, unit tests
-./gradlew run --args="--orders 5 --interval-ms 1000"   # publish demo orders
+./gradlew run --args="--orders 5 --step-ms 1000"   # demo orders through the lifecycle
 ./gradlew integrationTest                        # needs Pulsar (teashop-infra)
-./gradlew writeFixtures                          # golden binaries in fixtures/v1/
-scripts/xlang.sh dart && ./gradlew xlangTest     # cross-language check (xlang/README.md)
+./gradlew writeFixtures                          # golden binaries in fixtures/vN/
+scripts/xlang.sh ts && ./gradlew xlangTest       # cross-language check (xlang/README.md)
+scripts/compat.sh                                # against the last release (needs gh)
 ```
 
 `PULSAR_SERVICE_URL` defaults to `pulsar://localhost:6650`.
 
 Generated code is not checked in. `./gradlew build` runs
 `uv run buf generate --template proto/buf.gen.yaml` (task `generateFory`), which
-writes Java, Python and Dart to `build/generated/sources/fory/`.
+writes Java, Python and Dart to `build/generated/sources/fory/`. TypeScript is
+generated per major version (`proto/buf.gen.js.yaml`) by `scripts/build-npm-package.sh`.
+
+Producer options: `--orders` (3), `--interval-ms` (500), `--step-ms` (1000),
+`--workers` (4), `--queue-capacity` (64), `--cancel-rate` (0.1).
 
 ## Dependencies
 
@@ -42,6 +68,7 @@ Locked like `uv.lock`, for Gradle too:
 | File | Pins |
 |---|---|
 | `uv.lock` | buf tooling: protoc-gen-fory, fory-compiler, ruff (versions + hashes) |
+| `npm/package-lock.json` | npm package build: TypeScript, tsx, @apache-fory/core |
 | `gradle.lockfile` | every resolved Java dependency, transitive ones included (`LockMode.STRICT`) |
 | `buildscript-gradle.lockfile` | Gradle plugins (Spotless) |
 | `gradle/verification-metadata.xml` | sha256 of every artifact Gradle downloads, incl. google-java-format |
@@ -72,6 +99,7 @@ release `vX.Y.Z` with these assets:
 |---|---|
 | `teashop_orders-X.Y.Z-py3-none-any.whl`, `teashop_orders-X.Y.Z.tar.gz` | `uv add "teashop-orders @ https://github.com/resnikal71202/teashop-orders/releases/download/vX.Y.Z/teashop_orders-X.Y.Z-py3-none-any.whl"` |
 | `teashop_orders-dart-X.Y.Z.tar.gz` | Dart, through the pub repository below |
+| `teashop-orders-X.Y.Z.tgz` | `npm install https://github.com/resnikal71202/teashop-orders/releases/download/vX.Y.Z/teashop-orders-X.Y.Z.tgz` |
 | `fixtures-vX.Y.Z.tar.gz` | next release's compat job |
 
 pub cannot install from an archive URL, so the release also deploys a static pub
@@ -92,9 +120,17 @@ import 'package:teashop_orders/v1.dart';
 The Dart archive contains the `*.fory.dart` parts, so consumers need no
 build_runner for it. Known issue for Dart *writers*: see `xlang/README.md`.
 
+npm: one entry point per major version, CommonJS with type declarations
+(`@apache-fory/core` 1.7.8 is CommonJS only; Vite and esbuild convert it):
+
+```ts
+import { deserializeOrderEvent, OrderStatus } from "teashop-orders/v2";
+```
+
 Build the packages locally:
 
 ```bash
-scripts/build-python-dist.sh 1.0.0 build/dist/python
-scripts/build-dart-package.sh 1.0.0 build/dist/dart
+scripts/build-python-dist.sh 1.1.0 build/dist/python
+scripts/build-dart-package.sh 1.1.0 build/dist/dart
+scripts/build-npm-package.sh 1.1.0 build/dist/npm
 ```

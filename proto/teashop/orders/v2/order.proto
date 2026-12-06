@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+// teashop.orders.v2: order events, major version 2.
+// Topic persistent://teashop/orders/events-v2. Fory type IDs 200-299.
+// Rules: README.md, "Schema rules". Changes from v1: README.md, "v2".
+package teashop.orders.v2;
+
+import "fory/options.proto";
+import "google/protobuf/timestamp.proto";
+import "teashop/orders/v2/money.proto";
+import "teashop/orders/v2/order_line.proto";
+import "teashop/orders/v2/order_status.proto";
+
+// Compatible mode: readers skip unknown fields and fill missing ones with
+// defaults, so added fields are a minor change.
+option (fory.file).evolving = true;
+
+// An order as it is after the event.
+message Order {
+  option (fory.message).id = 202;
+
+  string order_id = 1;
+  string customer_id = 2;
+  repeated OrderLine lines = 3;
+  // Sum of quantity * unit_price over all lines; all lines share its currency.
+  Money total = 4;
+  OrderStatus status = 5;
+  google.protobuf.Timestamp placed_at = 6;
+}

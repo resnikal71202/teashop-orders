@@ -4,9 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import dev.teashop.orders.fixtures.WriteFixtures;
-import dev.teashop.orders.v1.Order;
-import dev.teashop.orders.v1.OrderEvent;
-import dev.teashop.orders.v1.OrderLine;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,11 +22,26 @@ import org.junit.jupiter.api.TestFactory;
  */
 @Tag("xlang")
 class XlangReadBackTest {
-  private static final Map<String, Function<byte[], Object>> V1 =
-      Map.of(
-          "OrderEvent", OrderEvent::fromBytes,
-          "Order", Order::fromBytes,
-          "OrderLine", OrderLine::fromBytes);
+  private record Major(
+      String name, Map<String, byte[]> fixtures, Map<String, Function<byte[], Object>> decoders) {}
+
+  private static final List<Major> MAJORS =
+      List.of(
+          new Major(
+              "v1",
+              WriteFixtures.v1(),
+              Map.of(
+                  "OrderEvent", dev.teashop.orders.v1.OrderEvent::fromBytes,
+                  "Order", dev.teashop.orders.v1.Order::fromBytes,
+                  "OrderLine", dev.teashop.orders.v1.OrderLine::fromBytes)),
+          new Major(
+              "v2",
+              WriteFixtures.v2(),
+              Map.of(
+                  "OrderEvent", dev.teashop.orders.v2.OrderEvent::fromBytes,
+                  "Order", dev.teashop.orders.v2.Order::fromBytes,
+                  "OrderLine", dev.teashop.orders.v2.OrderLine::fromBytes,
+                  "Money", dev.teashop.orders.v2.Money::fromBytes)));
 
   @TestFactory
   Stream<DynamicTest> bytesWrittenByOtherLanguagesDecodeToTheFixtures() throws IOException {
@@ -39,19 +51,21 @@ class XlangReadBackTest {
       langs = dirs.filter(Files::isDirectory).sorted().toList();
     }
     assertFalse(langs.isEmpty(), "nothing in " + root + "; run scripts/xlang.sh <lang>");
-    Map<String, byte[]> fixtures = WriteFixtures.v1();
+    return langs.stream().flatMap(lang -> MAJORS.stream().flatMap(major -> tests(lang, major)));
+  }
 
-    return langs.stream()
-        .flatMap(lang ->
-            V1.keySet().stream()
-                .sorted()
-                .map(name ->
-                    DynamicTest.dynamicTest(
-                        lang.getFileName() + " v1/" + name,
-                        () -> {
-                          Function<byte[], Object> decode = V1.get(name);
-                          byte[] back = Files.readAllBytes(lang.resolve("v1/" + name + ".bin"));
-                          assertEquals(decode.apply(fixtures.get(name)), decode.apply(back));
-                        })));
+  private static Stream<DynamicTest> tests(Path lang, Major major) {
+    assertEquals(major.fixtures().keySet(), major.decoders().keySet(), major.name());
+    return major.decoders().keySet().stream()
+        .sorted()
+        .map(name ->
+            DynamicTest.dynamicTest(
+                lang.getFileName() + " " + major.name() + "/" + name,
+                () -> {
+                  Function<byte[], Object> decode = major.decoders().get(name);
+                  byte[] back =
+                      Files.readAllBytes(lang.resolve(major.name() + "/" + name + ".bin"));
+                  assertEquals(decode.apply(major.fixtures().get(name)), decode.apply(back));
+                }));
   }
 }

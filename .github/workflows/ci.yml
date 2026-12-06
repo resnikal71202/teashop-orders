@@ -56,11 +56,13 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           dart: "true"
+          node: "true"
       - run: uv sync --locked
       - run: uv run buf generate --template proto/buf.gen.yaml
       # Same script as the release: wheel + sdist with uv_build.
       - run: scripts/build-python-dist.sh "0.0.0+ci.${{ github.run_number }}" build/dist/python
       - run: scripts/build-dart-package.sh "0.0.0+ci.${{ github.run_number }}" build/dist/dart
+      - run: scripts/build-npm-package.sh "0.0.0-ci.${{ github.run_number }}" build/dist/npm
       - uses: actions/upload-artifact@v7
         with:
           name: generated
@@ -75,6 +77,11 @@ jobs:
         with:
           name: dart-package
           path: build/dist/dart/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: build/dist/npm/
           if-no-files-found: error
 
   java:
@@ -108,15 +115,32 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lang: [python, dart]
+        lang: [python, dart, ts]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           dart: ${{ matrix.lang == 'dart' }}
+          node: ${{ matrix.lang == 'ts' }}
       - run: ./gradlew writeFixtures
       - run: scripts/xlang.sh ${{ matrix.lang }}
       - run: ./gradlew xlangTest
+
+  # The previous release's wheel reads the new fixtures and vice versa
+  # (PLAN.md §4, job 7; scripts/compat.sh).
+  compat:
+    name: compat (last release)
+    needs: java
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags
+      - uses: ./.github/actions/setup
+      - run: ./gradlew writeFixtures
+      - run: scripts/compat.sh
 
   integration:
     name: integration (Pulsar)
@@ -146,7 +170,7 @@ jobs:
   # Single required check for branch protection.
   ci-ok:
     name: CI OK
-    needs: [hooks, schema, generate, java, fixtures, xlang, integration]
+    needs: [hooks, schema, generate, java, fixtures, xlang, compat, integration]
     if: always()
     runs-on: ubuntu-latest
     steps:

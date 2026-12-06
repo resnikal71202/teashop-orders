@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+// teashop.orders.v2: order events, major version 2.
+// Topic persistent://teashop/orders/events-v2. Fory type IDs 200-299.
+// Rules: README.md, "Schema rules". Changes from v1: README.md, "v2".
+package teashop.orders.v2;
+
+import "fory/options.proto";
+import "google/protobuf/timestamp.proto";
+import "teashop/orders/v2/order.proto";
+import "teashop/orders/v2/order_status.proto";
+
+// Compatible mode: readers skip unknown fields and fill missing ones with
+// defaults, so added fields are a minor change.
+option (fory.file).evolving = true;
+
+// One status change of an order, with the full order state after it.
+message OrderEvent {
+  option (fory.message).id = 203;
+
+  string event_id = 1;
+  google.protobuf.Timestamp occurred_at = 2;
+  Order order = 3;
+  // Status before this change; UNSPECIFIED for the first event of an order.
+  OrderStatus previous_status = 4;
+}

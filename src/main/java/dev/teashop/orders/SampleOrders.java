@@ -1,17 +1,21 @@
 package dev.teashop.orders;
 
-import dev.teashop.orders.v1.Order;
-import dev.teashop.orders.v1.OrderEvent;
-import dev.teashop.orders.v1.OrderLine;
-import dev.teashop.orders.v1.OrderStatus;
+import dev.teashop.orders.v2.Money;
+import dev.teashop.orders.v2.Order;
+import dev.teashop.orders.v2.OrderEvent;
+import dev.teashop.orders.v2.OrderLine;
+import dev.teashop.orders.v2.OrderStatus;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** Deterministic demo data: the same seed always gives the same orders. */
+/** Deterministic demo data (v2): the same seed always gives the same orders. */
 public final class SampleOrders {
-  private record Tea(String sku, String name, long priceCents) {}
+  /** The shop only sells in euro; v1 cannot carry another currency. */
+  public static final String CURRENCY = "EUR";
+
+  private record Tea(String sku, String name, long priceMinor) {}
 
   private static final List<Tea> CATALOG =
       List.of(
@@ -37,29 +41,38 @@ public final class SampleOrders {
       line.setSku(tea.sku());
       line.setName(tea.name());
       line.setQuantity(1 + random.nextInt(4));
-      line.setUnitPriceCents(tea.priceCents());
+      line.setUnitPrice(money(tea.priceMinor()));
       lines.add(line);
     }
     Order order = new Order();
     order.setOrderId(orderId);
     order.setCustomerId("cust-" + (1000 + random.nextInt(9000)));
     order.setLines(lines);
-    order.setTotalCents(totalCents(lines));
+    order.setTotal(money(totalMinor(lines)));
     order.setStatus(OrderStatus.PLACED);
     order.setPlacedAt(placedAt);
     return order;
   }
 
-  public static long totalCents(List<OrderLine> lines) {
-    return lines.stream().mapToLong(l -> l.getQuantity() * l.getUnitPriceCents()).sum();
+  public static Money money(long amountMinor) {
+    Money money = new Money();
+    money.setAmountMinor(amountMinor);
+    money.setCurrency(CURRENCY);
+    return money;
   }
 
-  /** An event carrying the full order state after a change. */
-  public static OrderEvent event(String eventId, Instant occurredAt, Order order) {
+  public static long totalMinor(List<OrderLine> lines) {
+    return lines.stream().mapToLong(l -> l.getQuantity() * l.getUnitPrice().getAmountMinor()).sum();
+  }
+
+  /** An event carrying the full order state after a change from {@code previous}. */
+  public static OrderEvent event(
+      String eventId, Instant occurredAt, Order order, OrderStatus previous) {
     OrderEvent event = new OrderEvent();
     event.setEventId(eventId);
     event.setOccurredAt(occurredAt);
     event.setOrder(order);
+    event.setPreviousStatus(previous);
     return event;
   }
 }

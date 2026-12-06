@@ -1,0 +1,11 @@
+{
+  "name": "teashop-orders-npm-build",
+  "private": true,
+  "description": "Build tools for the teashop-orders npm package (scripts/build-npm-package.sh). The lockfile pins them.",
+  "devDependencies": {
+    "@apache-fory/core": "1.7.8",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

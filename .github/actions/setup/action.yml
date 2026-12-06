@@ -1,8 +1,12 @@
 name: Setup
-description: JDK 21, Gradle cache, uv and buf (generateFory runs `uv run buf generate`), optionally Dart.
+description: JDK 21, Gradle cache, uv and buf (generateFory runs `uv run buf generate`), optionally Dart and Node.
 inputs:
   dart:
     description: Also install the Dart SDK (Dart package, xlang).
+    required: false
+    default: "false"
+  node:
+    description: Also install Node.js (npm package, xlang ts).
     required: false
     default: "false"
 runs:
@@ -21,3 +25,9 @@ runs:
       uses: dart-lang/setup-dart@v1
       with:
         sdk: stable
+    - if: inputs.node == 'true'
+      uses: actions/setup-node@v6
+      with:
+        node-version: "24"
+        cache: npm
+        cache-dependency-path: npm/package-lock.json
