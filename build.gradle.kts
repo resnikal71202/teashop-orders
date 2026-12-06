@@ -1,0 +1,70 @@
+plugins {
+    application
+    id("com.diffplug.spotless") version "8.12.0"
+}
+
+group = "dev.teashop"
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+
+repositories { mavenCentral() }
+
+dependencies {
+    // Same release line as fory-compiler, which protoc-gen-fory pins exactly.
+    implementation("org.apache.fory:fory-core:1.7.8")
+    implementation("org.apache.pulsar:pulsar-client:4.0.14")
+    runtimeOnly("org.slf4j:slf4j-simple:2.0.20")
+
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly("org.slf4j:slf4j-simple:2.0.20")
+}
+
+// Fory code from proto/ via buf + the pinned protoc-gen-fory (uv.lock).
+// Writes Java and Python; only Java is compiled here.
+val foryOut = layout.buildDirectory.dir("generated/sources/fory")
+val generateFory by tasks.registering(Exec::class) {
+    description = "Generates Fory code from proto/ (uv run buf generate)."
+    inputs.dir("proto")
+    inputs.files("uv.lock", "pyproject.toml")
+    outputs.dir(foryOut)
+    commandLine("uv", "run", "--locked", "buf", "generate", "--template", "proto/buf.gen.yaml")
+    val out = foryOut
+    doFirst { out.get().asFile.deleteRecursively() }
+}
+sourceSets.main {
+    java.srcDir(files(foryOut.map { it.dir("java") }).builtBy(generateFory))
+}
+
+application { mainClass = "dev.teashop.orders.producer.ProducerApp" }
+
+tasks.test {
+    useJUnitPlatform { excludeTags("integration") }
+}
+
+// Needs a running Pulsar (teashop-infra), see PULSAR_SERVICE_URL.
+val integrationTest by tasks.registering(Test::class) {
+    description = "Runs tests tagged 'integration' against a running Pulsar."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("integration") }
+    shouldRunAfter(tasks.test)
+}
+
+// Golden binaries for cross-language and compatibility tests: fixtures/v1/*.bin
+val writeFixtures by tasks.registering(JavaExec::class) {
+    description = "Writes golden Fory binaries for every message to fixtures/."
+    group = "verification"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "dev.teashop.orders.fixtures.WriteFixtures"
+    args(layout.projectDirectory.dir("fixtures").asFile.path)
+}
+
+spotless {
+    java {
+        target("src/**/*.java")
+        googleJavaFormat()
+    }
+}

@@ -1,0 +1,14 @@
+name: Setup
+description: JDK 21, Gradle cache, uv and buf (generateFory runs `uv run buf generate`).
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: "21"
+    - uses: gradle/actions/setup-gradle@v6
+    - uses: astral-sh/setup-uv@v10.4.2 # upstream has no floating major tag
+    - uses: bufbuild/buf-action@v1
+      with:
+        setup_only: true

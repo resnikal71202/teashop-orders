@@ -1,0 +1,55 @@
+version = 1
+revision = 5
+requires-python = ">=3.12"
+
+[[package]]
+name = "fory-compiler"
+version = "1.7.8"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/99/42/0cc20832808bb4f329c1c0ea5747cfa4c5c17a92865183a9d9617fb90360/fory_compiler-1.7.8.tar.gz", hash = "sha256:ebc59138696d96282d54bf4939e1549928bbfe0d2b7a629c1238cfc52443e366", size = 301333, upload-time = "2026-11-13T17:35:59.929Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/98/90/bf7b8a2acccbf8fa9e3807665bc6644058aa4055e97119b67a2e4780e162/fory_compiler-1.7.8-py3-none-any.whl", hash = "sha256:48fbfcd214ea4d8aa8ea002b94602034c9902d617d82fd4c2d99ca24d01602d1", size = 353567, upload-time = "2026-11-13T17:35:58.104Z" },
+]
+
+[[package]]
+name = "protobuf"
+version = "7.37.0rc3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/18/88/2bfb1fab1b95da803b20c4435b7c10d42f8eaf84d4701a34c998ad809920/protobuf-7.37.0rc3.tar.gz", hash = "sha256:213fb9d0692cd967519fc5c125275382f7d7d9136a0a8c6706d9077159a966a8", size = 542510, upload-time = "2026-11-13T07:25:13.292Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/15/38/0e2822d523a1bf4e139c1ea6d0a5cde999b1efae42dd2af8433cd70c1213/protobuf-7.37.0rc3-cp310-abi3-macosx_10_9_universal2.whl", hash = "sha256:e4f07716fb26c8225135454c2f7a969744b77a622ca21d25c7d956e0b931a8d2", size = 486593, upload-time = "2026-11-13T07:25:03.603Z" },
+    { url = "https://files.pythonhosted.org/packages/04/67/22f44e2834dc4677722c1b63bc7c57b14177154277cae396bc61abc24179/protobuf-7.37.0rc3-cp310-abi3-manylinux2014_aarch64.whl", hash = "sha256:f0736da2239abd73bc862483dddd99a612c8cca135b0628d112316c24e30dceb", size = 359579, upload-time = "2026-11-13T07:25:05.343Z" },
+    { url = "https://files.pythonhosted.org/packages/00/da/e1b437b1736e24dbc027ea2cb88c14af39fc52c14559a249bfa1f6cd8708/protobuf-7.37.0rc3-cp310-abi3-manylinux2014_s390x.whl", hash = "sha256:5def2d257c36ecaf69214de1980b87f78986e29615e2936c3d7c9279cb5536b3", size = 377712, upload-time = "2026-11-13T07:25:06.778Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/1c/88b1e97ff1af9e017da703d615da52aa376f87d4e5469e19b03e86202ead/protobuf-7.37.0rc3-cp310-abi3-manylinux2014_x86_64.whl", hash = "sha256:40d4457b40f73f62b0dd822b74408002d3bb358a780a948798ab82783ace7ef9", size = 360772, upload-time = "2026-11-13T07:25:08.198Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/0c/9562f67047deddd2ba7984b3ca17e26aeef4f707e0334723ae1ea6070b92/protobuf-7.37.0rc3-cp310-abi3-win32.whl", hash = "sha256:d70dc3346f327aa2b74e27471ffbe79fc5f9405eec4bea2df22afcab8b009348", size = 459980, upload-time = "2026-11-13T07:25:09.381Z" },
+    { url = "https://files.pythonhosted.org/packages/77/8f/5ca3bd253ec472520c6a1e419aabbe6f4a05e755a4acb88461c1234ca624/protobuf-7.37.0rc3-cp310-abi3-win_amd64.whl", hash = "sha256:27519367930f60882852dce5ee5543fa319a42b29dad759b9904ed711f006946", size = 473822, upload-time = "2026-11-13T07:25:10.74Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/b4/4091dd97a95886e7e2e27fe5ad91455e1586cf427e759e5cc07d30e61e3e/protobuf-7.37.0rc3-py3-none-any.whl", hash = "sha256:d2cf0886eda14c9f1d2e24493a35890d793543c54b4ba38f6817141bbcf6d8a8", size = 181565, upload-time = "2026-11-13T07:25:12.011Z" },
+]
+
+[[package]]
+name = "protoc-gen-fory"
+version = "0.1.0a1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "fory-compiler" },
+    { name = "protobuf" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/25/29/a05f0802cdcec1d85c7610fad8d24f6c3d1aca8869431d03803cb52ac9be/protoc_gen_fory-0.1.0a1.tar.gz", hash = "sha256:162341d82dbe65ca487c972cf83c1abe5210f1dd9faa75b9c35718592aab83ef", size = 49090, upload-time = "2026-11-24T08:35:56.9Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/47/c2/ec28a6b84484858fc41fb29c8bef6d73e3801042917446cb8b6f7859d9bc/protoc_gen_fory-0.1.0a1-py3-none-any.whl", hash = "sha256:66692ae6bd8f8b408ee45b93f81d057d39397398330c0bb0dd6bc7cd055087ed", size = 36703, upload-time = "2026-11-24T08:35:55.821Z" },
+]
+
+[[package]]
+name = "teashop-orders-tooling"
+version = "0.0.0"
+source = { virtual = "." }
+
+[package.dev-dependencies]
+dev = [
+    { name = "protoc-gen-fory" },
+]
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "protoc-gen-fory", specifier = "==0.1.0a1" }]

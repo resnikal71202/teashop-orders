@@ -1,0 +1,10 @@
+version: v2
+lint:
+  use: [STANDARD]
+  ignore:
+    # Vendored with `uv run protoc-gen-fory --options-proto > proto/fory/options.proto`.
+    - fory
+breaking:
+  use: [FILE]
+  ignore:
+    - fory

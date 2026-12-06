@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PULSAR_IMAGE: docker.io/apachepulsar/pulsar:4.0.14
+
+jobs:
+  hooks:
+    name: lefthook pre-commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: uvx lefthook@2.3.1 run pre-commit --all-files
+      # Formatters fix in place locally; in CI a change means someone skipped the hooks.
+      - name: Formatters changed nothing
+        run: git diff --exit-code || { echo "::error::Run 'lefthook install' and re-commit."; exit 1; }
+
+  schema:
+    name: buf breaking
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+      # Lower bound only: protobuf wire rules, not Fory's (see PLAN.md, G5).
+      - name: Against the last release tag
+        run: |
+          last="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)"
+          if [[ -z "$last" ]]; then echo "No release yet, nothing to compare."; exit 0; fi
+          echo "Comparing against $last"
+          buf breaking proto --against ".git#tag=$last,subdir=proto"
+
+  generate:
+    name: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: uv sync --locked
+      - run: uv run buf generate --template proto/buf.gen.yaml
+      # Same script as the release; checks the package builds with uv_build.
+      - run: scripts/build-python-dist.sh "0.0.0+ci.${{ github.run_number }}" build/dist/python
+      - uses: actions/upload-artifact@v7
+        with:
+          name: generated
+          path: |
+            build/generated/sources/fory/
+            build/dist/python/
+          if-no-files-found: error
+
+  java:
+    name: java build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: ./gradlew build
+
+  fixtures:
+    name: fixtures
+    needs: java
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: ./gradlew writeFixtures
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fixtures
+          path: fixtures/
+          if-no-files-found: error
+
+  integration:
+    name: integration (Pulsar)
+    needs: java
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: resnikal71202/teashop-infra
+          path: .infra
+      - uses: ./.github/actions/setup
+      # Not a services container: the start command has to be overridden.
+      - name: Start Pulsar
+        run: |
+          docker run -d --name pulsar -p 6650:6650 -p 8080:8080 "$PULSAR_IMAGE" bin/pulsar standalone
+          for _ in $(seq 60); do
+            curl -fsS http://localhost:8080/admin/v2/brokers/health && exit 0
+            sleep 2
+          done
+          docker logs pulsar | tail -100; exit 1
+      - run: .infra/setup.sh
+      - run: ./gradlew integrationTest
+      - if: failure()
+        run: docker logs pulsar | tail -200
+
+  # Single required check for branch protection.
+  ci-ok:
+    name: CI OK
+    needs: [hooks, schema, generate, java, fixtures, integration]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do [[ "$r" == success ]] || exit 1; done

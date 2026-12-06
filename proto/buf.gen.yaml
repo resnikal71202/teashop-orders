@@ -1,0 +1,20 @@
+# Run from the repo root:  uv run buf generate --template proto/buf.gen.yaml
+# uv run puts the pinned protoc-gen-fory on PATH.
+version: v2
+inputs:
+  - directory: proto
+    exclude_paths: [proto/fory]
+managed:
+  enabled: true
+  override:
+    - file_option: java_package_prefix
+      value: dev
+plugins:
+  - local: protoc-gen-fory
+    out: build/generated/sources/fory/java
+    strategy: all
+    opt: [lang=java]
+  - local: protoc-gen-fory
+    out: build/generated/sources/fory/python
+    strategy: all
+    opt: [lang=python]
