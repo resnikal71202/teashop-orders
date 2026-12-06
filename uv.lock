@@ -28,15 +28,15 @@ wheels = [
 
 [[package]]
 name = "protoc-gen-fory"
-version = "0.1.0a2"
+version = "0.1.0a3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fory-compiler" },
     { name = "protobuf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fa/17/53c36a8c3564505e9c92f58588f10a4d367a2c8efa09cee42624b05d4dc9/protoc_gen_fory-0.1.0a2.tar.gz", hash = "sha256:172c6de875c5ffe7d9cdf654a54187ecb395b2b2711936bd012f296eb5f4c9df", size = 54166, upload-time = "2026-12-06T11:34:01.501Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/73/96/71d4155b70ec9d632803add021a47a055c7ce0d4490b4aa7e06f6fffa5ef/protoc_gen_fory-0.1.0a3.tar.gz", hash = "sha256:43750c704a879474db419f15440f27af2c88f4217e6b5627f0287fb929277351", size = 62412, upload-time = "2026-12-06T17:53:59.764Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fc/00/1b032cef659ea5e1c4b16285acb3a0c90c91833be954eeac5eda9056f802/protoc_gen_fory-0.1.0a2-py3-none-any.whl", hash = "sha256:a754126a391104927f803d571882c1c249d01cb2ef4c97e9997cef8e36d60d4a", size = 40059, upload-time = "2026-12-06T11:34:00.682Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/98/d07070914eae96c37312f95b00cf46c3c6047876475dffad721c44cb962e/protoc_gen_fory-0.1.0a3-py3-none-any.whl", hash = "sha256:b54fd60c171f0f6bbb4900d864a93eed2a4a451fa296a25998905f848bae731f", size = 41545, upload-time = "2026-12-06T17:53:58.667Z" },
 ]
 
 [[package]]
@@ -52,4 +52,4 @@ dev = [
 [package.metadata]
 
 [package.metadata.requires-dev]
-dev = [{ name = "protoc-gen-fory", specifier = "==0.1.0a2" }]
+dev = [{ name = "protoc-gen-fory", specifier = "==0.1.0a3" }]

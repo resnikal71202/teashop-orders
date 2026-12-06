@@ -13,8 +13,8 @@ plugins:
   - local: protoc-gen-fory
     out: build/generated/sources/fory/java
     strategy: all
-    opt: [lang=java]
+    opt: [lang=java, require_evolving=true]
   - local: protoc-gen-fory
     out: build/generated/sources/fory/python
     strategy: all
-    opt: [lang=python]
+    opt: [lang=python, require_evolving=true]

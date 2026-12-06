@@ -38,7 +38,7 @@ writes Java and Python to `build/generated/sources/fory/`.
 - One `.proto` file per message or enum, named after it in snake_case
   (`proto/teashop/orders/v1/order_line.proto`). protoc-gen-fory ≥ 0.1.0a2 merges the
   files of a package, so all files of one package must set the same file options.
-- All messages are `evolving` (Fory compatible mode), so added fields are a minor change.
+- All messages are `evolving` (Fory compatible mode), so added fields are a minor change. `buf generate` enforces it (`require_evolving=true` in `proto/buf.gen.yaml`): a message with `evolving = false` fails the build.
 - Changing a field's type, number or name inside `vN` is not allowed; add `vN+1` instead.
 - Signed integers are `sint32`/`sint64`: fory-compiler 1.7.8 maps proto
   `int32`/`int64` to unsigned Fory types.

@@ -7,7 +7,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "protoc-gen-fory==0.1.0a2",
+    "protoc-gen-fory==0.1.0a3",
 ]
 
 [tool.uv]
