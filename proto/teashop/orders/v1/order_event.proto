@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+// teashop.orders.v1: order events, major version 1.
+// Topic persistent://teashop/orders/events-v1. Fory type IDs 100-199.
+// Rules: README.md, "Schema rules".
+package teashop.orders.v1;
+
+import "fory/options.proto";
+import "google/protobuf/timestamp.proto";
+import "teashop/orders/v1/order.proto";
+
+// Compatible mode: readers skip unknown fields and fill missing ones with
+// defaults, so added fields are a minor change.
+option (fory.file).evolving = true;
+
+// The payload of every message on events-v1.
+message OrderEvent {
+  option (fory.message).id = 103;
+
+  // Unique per event; consumers use it to drop duplicates.
+  string event_id = 1;
+  google.protobuf.Timestamp occurred_at = 2;
+  // Full state of the order after this event (event-carried state transfer).
+  Order order = 3;
+}

@@ -35,7 +35,9 @@ writes Java and Python to `build/generated/sources/fory/`.
 
 ## Schema rules
 
-- One `.proto` file per package (`proto/teashop/orders/vN/orders.proto`).
+- One `.proto` file per message or enum, named after it in snake_case
+  (`proto/teashop/orders/v1/order_line.proto`). protoc-gen-fory ≥ 0.1.0a2 merges the
+  files of a package, so all files of one package must set the same file options.
 - All messages are `evolving` (Fory compatible mode), so added fields are a minor change.
 - Changing a field's type, number or name inside `vN` is not allowed; add `vN+1` instead.
 - Signed integers are `sint32`/`sint64`: fory-compiler 1.7.8 maps proto

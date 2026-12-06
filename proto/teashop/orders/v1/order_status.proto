@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+// teashop.orders.v1: order events, major version 1.
+// Topic persistent://teashop/orders/events-v1. Fory type IDs 100-199.
+// Rules: README.md, "Schema rules".
+package teashop.orders.v1;
+
+import "fory/options.proto";
+
+// Compatible mode: readers skip unknown fields and fill missing ones with
+// defaults, so added fields are a minor change.
+option (fory.file).evolving = true;
+
+// Lifecycle state of an order.
+enum OrderStatus {
+  option (fory.enum).id = 100;
+
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_PLACED = 1;
+  ORDER_STATUS_PAID = 2;
+  ORDER_STATUS_SHIPPED = 3;
+  ORDER_STATUS_CANCELLED = 4;
+}
