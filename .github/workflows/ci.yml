@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+        with:
+          dart: "true"
       - run: uvx lefthook@2.3.1 run pre-commit --all-files
       # Formatters fix in place locally; in CI a change means someone skipped the hooks.
       - name: Formatters changed nothing
@@ -52,10 +54,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+        with:
+          dart: "true"
       - run: uv sync --locked
       - run: uv run buf generate --template proto/buf.gen.yaml
       # Same script as the release: wheel + sdist with uv_build.
       - run: scripts/build-python-dist.sh "0.0.0+ci.${{ github.run_number }}" build/dist/python
+      - run: scripts/build-dart-package.sh "0.0.0+ci.${{ github.run_number }}" build/dist/dart
       - uses: actions/upload-artifact@v7
         with:
           name: generated
@@ -65,6 +70,11 @@ jobs:
         with:
           name: python-package
           path: build/dist/python/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dart-package
+          path: build/dist/dart/
           if-no-files-found: error
 
   java:
@@ -88,6 +98,25 @@ jobs:
           name: fixtures
           path: fixtures/
           if-no-files-found: error
+
+  # Each language reads the Java fixtures with its packaged code and writes the
+  # values back; Java decodes them again (PLAN.md §4, job 6; xlang/README.md).
+  xlang:
+    name: xlang (${{ matrix.lang }})
+    needs: java
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [python, dart]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          dart: ${{ matrix.lang == 'dart' }}
+      - run: ./gradlew writeFixtures
+      - run: scripts/xlang.sh ${{ matrix.lang }}
+      - run: ./gradlew xlangTest
 
   integration:
     name: integration (Pulsar)
@@ -117,7 +146,7 @@ jobs:
   # Single required check for branch protection.
   ci-ok:
     name: CI OK
-    needs: [hooks, schema, generate, java, fixtures, integration]
+    needs: [hooks, schema, generate, java, fixtures, xlang, integration]
     if: always()
     runs-on: ubuntu-latest
     steps:

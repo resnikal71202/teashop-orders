@@ -10,7 +10,8 @@ generates Apache Fory code from it for every language.
 
 ## Setup
 
-Needs JDK 21, [uv](https://docs.astral.sh/uv/), buf and lefthook:
+Needs JDK 21, [uv](https://docs.astral.sh/uv/), buf and lefthook; the Dart package and
+the Dart xlang check also need the Dart SDK (≥ 3.7):
 
 ```bash
 brew install openjdk@21 uv buf lefthook
@@ -25,13 +26,14 @@ uv sync
 ./gradlew run --args="--orders 5 --interval-ms 1000"   # publish demo orders
 ./gradlew integrationTest                        # needs Pulsar (teashop-infra)
 ./gradlew writeFixtures                          # golden binaries in fixtures/v1/
+scripts/xlang.sh dart && ./gradlew xlangTest     # cross-language check (xlang/README.md)
 ```
 
 `PULSAR_SERVICE_URL` defaults to `pulsar://localhost:6650`.
 
 Generated code is not checked in. `./gradlew build` runs
 `uv run buf generate --template proto/buf.gen.yaml` (task `generateFory`), which
-writes Java and Python to `build/generated/sources/fory/`.
+writes Java, Python and Dart to `build/generated/sources/fory/`.
 
 ## Schema rules
 
@@ -51,6 +53,30 @@ release `vX.Y.Z` with these assets:
 | Asset | Consumers |
 |---|---|
 | `teashop_orders-X.Y.Z-py3-none-any.whl`, `teashop_orders-X.Y.Z.tar.gz` | `uv add "teashop-orders @ https://github.com/resnikal71202/teashop-orders/releases/download/vX.Y.Z/teashop_orders-X.Y.Z-py3-none-any.whl"` |
+| `teashop_orders-dart-X.Y.Z.tar.gz` | Dart, through the pub repository below |
 | `fixtures-vX.Y.Z.tar.gz` | next release's compat job |
 
-Build the Python package locally: `scripts/build-python-dist.sh 1.0.0 build/dist/python`.
+pub cannot install from an archive URL, so the release also deploys a static pub
+repository to GitHub Pages (`.github/workflows/pages.yml`, `scripts/pub-index.py`).
+It only serves the version listing; `archive_url` points to the release assets.
+
+```yaml
+dependencies:
+  teashop_orders:
+    hosted: https://resnikal71202.github.io/teashop-orders
+    version: ^X.Y.Z
+```
+
+```dart
+import 'package:teashop_orders/v1.dart';
+```
+
+The Dart archive contains the `*.fory.dart` parts, so consumers need no
+build_runner for it. Known issue for Dart *writers*: see `xlang/README.md`.
+
+Build the packages locally:
+
+```bash
+scripts/build-python-dist.sh 1.0.0 build/dist/python
+scripts/build-dart-package.sh 1.0.0 build/dist/dart
+```

@@ -8,7 +8,13 @@ dependencies = []
 [dependency-groups]
 dev = [
     "protoc-gen-fory==0.1.0a3",
+    "ruff>=0.17.6",
 ]
 
 [tool.uv]
 package = false
+
+# Helper scripts (scripts/*.py, xlang/python). S = flake8-bandit rules.
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101"]

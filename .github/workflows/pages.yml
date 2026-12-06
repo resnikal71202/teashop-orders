@@ -1,0 +1,45 @@
+name: Pages (pub repository)
+
+# Static pub repository for the Dart package: api/packages/teashop_orders lists
+# every release that has a teashop_orders-dart-*.tar.gz asset (scripts/pub-index.py).
+# The archives stay GitHub release assets; Pages only serves the listing.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build listing
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: uv run scripts/pub-index.py "$GITHUB_REPOSITORY" _site --base-url "${{ steps.pages.outputs.base_url }}"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}api/packages/teashop_orders
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

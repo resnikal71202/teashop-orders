@@ -1,0 +1,11 @@
+name: teashop_orders_xlang
+description: Reads the Java fixtures with the packaged Dart code and writes them back.
+publish_to: none
+
+environment:
+  sdk: ^3.7.0
+
+dependencies:
+  # Built by scripts/build-dart-package.sh (the release archive, unpacked).
+  teashop_orders:
+    path: ../../build/dart-package

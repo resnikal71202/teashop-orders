@@ -1,5 +1,10 @@
 name: Setup
-description: JDK 21, Gradle cache, uv and buf (generateFory runs `uv run buf generate`).
+description: JDK 21, Gradle cache, uv and buf (generateFory runs `uv run buf generate`), optionally Dart.
+inputs:
+  dart:
+    description: Also install the Dart SDK (Dart package, xlang).
+    required: false
+    default: "false"
 runs:
   using: composite
   steps:
@@ -12,3 +17,7 @@ runs:
     - uses: bufbuild/buf-action@v1
       with:
         setup_only: true
+    - if: inputs.dart == 'true'
+      uses: dart-lang/setup-dart@v1
+      with:
+        sdk: stable

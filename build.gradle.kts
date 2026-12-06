@@ -40,7 +40,7 @@ sourceSets.main {
 application { mainClass = "dev.teashop.orders.producer.ProducerApp" }
 
 tasks.test {
-    useJUnitPlatform { excludeTags("integration") }
+    useJUnitPlatform { excludeTags("integration", "xlang") }
 }
 
 // Needs a running Pulsar (teashop-infra), see PULSAR_SERVICE_URL.
@@ -51,6 +51,17 @@ val integrationTest by tasks.registering(Test::class) {
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("integration") }
     shouldRunAfter(tasks.test)
+}
+
+// Decodes what other languages wrote back (scripts/xlang.sh <lang> first).
+val xlangTest by tasks.registering(Test::class) {
+    description = "Decodes build/xlang/<lang>/ in Java and compares with the fixtures."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("xlang") }
+    systemProperty("xlang.dir", layout.buildDirectory.dir("xlang").get().asFile.path)
+    outputs.upToDateWhen { false }
 }
 
 // Golden binaries for cross-language and compatibility tests: fixtures/v1/*.bin
