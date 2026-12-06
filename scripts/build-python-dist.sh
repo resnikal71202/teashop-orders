@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Assembles the Python artifact for the dist/python branch and checks it builds.
+# Builds the Python package teashop-orders (wheel + sdist) from the generated code.
 #
 #   scripts/build-python-dist.sh <version> <out-dir>
 #
-# Layout of <out-dir> (= root of the dist/python branch):
-#   pyproject.toml  README.md  src/teashop_orders/{__init__,v1,...}.py  py.typed
+# <out-dir> receives teashop_orders-<version>-py3-none-any.whl and .tar.gz; the
+# release workflow attaches both to the GitHub release.
 # Each proto package teashop.orders.vN becomes the module teashop_orders.vN.
 set -euo pipefail
 
@@ -16,8 +16,9 @@ gen="$root/build/generated/sources/fory/python"
 rm -rf "$gen"
 (cd "$root" && uv run --locked buf generate --template proto/buf.gen.yaml)
 
-rm -rf "$out"
-pkg="$out/src/teashop_orders"
+stage="$root/build/python-package"
+rm -rf "$stage"
+pkg="$stage/src/teashop_orders"
 mkdir -p "$pkg"
 
 modules=()
@@ -41,7 +42,7 @@ __version__ = "$version"
 PY
 touch "$pkg/py.typed"
 
-cat > "$out/pyproject.toml" <<TOML
+cat > "$stage/pyproject.toml" <<TOML
 [project]
 name = "teashop-orders"
 version = "$version"
@@ -58,14 +59,14 @@ requires = ["uv_build>=0.9,<1"]
 build-backend = "uv_build"
 TOML
 
-cat > "$out/README.md" <<MD
+cat > "$stage/README.md" <<MD
 # teashop-orders (Python, generated)
 
-Generated from \`teashop-orders\` $version. Do not edit; this branch is rewritten
-on every release.
+Generated from \`teashop-orders\` $version. Attached to the GitHub release
+\`v$version\` of resnikal71202/teashop-orders.
 
 \`\`\`bash
-uv add "teashop-orders @ git+https://github.com/resnikal71202/teashop-orders@python-v$version"
+uv add "teashop-orders @ https://github.com/resnikal71202/teashop-orders/releases/download/v$version/teashop_orders-$version-py3-none-any.whl"
 \`\`\`
 
 | Module | Pulsar topic |
@@ -73,5 +74,9 @@ uv add "teashop-orders @ git+https://github.com/resnikal71202/teashop-orders@pyt
 $(for m in "${modules[@]}"; do echo "| \`teashop_orders.$m\` | \`persistent://teashop/orders/events-$m\` |"; done)
 MD
 
-(cd "$out" && uv build -q --out-dir dist && rm -rf dist)
-echo "built teashop-orders $version (${modules[*]}) in $out"
+rm -rf "$out"
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+(cd "$stage" && uv build -q --out-dir "$out")
+echo "built teashop-orders $version (${modules[*]}):"
+ls -1 "$out"

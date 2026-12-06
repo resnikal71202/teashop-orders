@@ -16,22 +16,21 @@ jobs:
     needs: ci
     runs-on: ubuntu-latest
     permissions:
-      contents: write # dist branches, tags, GitHub release
+      contents: write # GitHub release and its assets
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
       - name: Version from tag
         id: v
         run: echo "version=${GITHUB_REF_NAME#v}" | tee -a "$GITHUB_OUTPUT"
 
-      - name: Python artifact -> dist/python, tag python-v${{ steps.v.outputs.version }}
+      # Wheel + sdist of the generated Python package.
+      - name: Python package
         env:
           VERSION: ${{ steps.v.outputs.version }}
-        run: |
-          scripts/build-python-dist.sh "$VERSION" build/dist/python
-          scripts/publish-dist.sh dist/python "python-v$VERSION" build/dist/python
+        run: scripts/build-python-dist.sh "$VERSION" build/release
 
       # The compat job of the next release reads these (PLAN.md §4, job 7).
       - name: Fixtures
@@ -39,13 +38,25 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
         run: |
           ./gradlew writeFixtures
-          tar -czf "fixtures-v$VERSION.tar.gz" fixtures
+          tar -czf "build/release/fixtures-v$VERSION.tar.gz" fixtures
 
-      - name: GitHub release
+      # Fails if the release exists: released artifacts are immutable.
+      - name: GitHub release with assets
         env:
-          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.v.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "fixtures-v$VERSION.tar.gz" \
-            --title "$GITHUB_REF_NAME" --generate-notes \
-            --notes "Python: \`uv add \"teashop-orders @ git+https://github.com/${GITHUB_REPOSITORY}@python-v$VERSION\"\`"
+          wheel="teashop_orders-$VERSION-py3-none-any.whl"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$wheel"
+          cat > build/notes.md <<MD
+          ## Install
+
+          Python:
+
+          \`\`\`bash
+          uv add "teashop-orders @ $url"
+          \`\`\`
+
+          Assets: Python wheel and sdist, golden fixtures (\`fixtures-v$VERSION.tar.gz\`).
+          MD
+          gh release create "$GITHUB_REF_NAME" build/release/* \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file build/notes.md --generate-notes

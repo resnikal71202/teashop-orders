@@ -45,11 +45,12 @@ writes Java and Python to `build/generated/sources/fory/`.
 
 ## Releases
 
-Push a tag `vX.Y.Z`. The release workflow runs CI and then:
+Push a tag `vX.Y.Z`. The release workflow runs CI and then creates the GitHub
+release `vX.Y.Z` with these assets:
 
-| Artifact | Where | Consumers |
-|---|---|---|
-| Python package `teashop-orders` | branch `dist/python`, tag `python-vX.Y.Z` | `uv add "teashop-orders @ git+https://github.com/resnikal71202/teashop-orders@python-vX.Y.Z"` |
-| Fixtures | GitHub release asset `fixtures-vX.Y.Z.tar.gz` | next release's compat job |
+| Asset | Consumers |
+|---|---|
+| `teashop_orders-X.Y.Z-py3-none-any.whl`, `teashop_orders-X.Y.Z.tar.gz` | `uv add "teashop-orders @ https://github.com/resnikal71202/teashop-orders/releases/download/vX.Y.Z/teashop_orders-X.Y.Z-py3-none-any.whl"` |
+| `fixtures-vX.Y.Z.tar.gz` | next release's compat job |
 
 Build the Python package locally: `scripts/build-python-dist.sh 1.0.0 build/dist/python`.

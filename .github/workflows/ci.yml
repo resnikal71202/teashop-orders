@@ -54,14 +54,17 @@ jobs:
       - uses: ./.github/actions/setup
       - run: uv sync --locked
       - run: uv run buf generate --template proto/buf.gen.yaml
-      # Same script as the release; checks the package builds with uv_build.
+      # Same script as the release: wheel + sdist with uv_build.
       - run: scripts/build-python-dist.sh "0.0.0+ci.${{ github.run_number }}" build/dist/python
       - uses: actions/upload-artifact@v7
         with:
           name: generated
-          path: |
-            build/generated/sources/fory/
-            build/dist/python/
+          path: build/generated/sources/fory/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-package
+          path: build/dist/python/
           if-no-files-found: error
 
   java:
