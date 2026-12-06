@@ -1,0 +1,29 @@
+# Hooks: lefthook install   (global binary: brew install lefthook bufbuild/buf/buf)
+# CI runs `lefthook run pre-commit --all-files` with the same commands.
+# Jobs skip themselves until the files they need exist (phase 1 adds them).
+pre-commit:
+  commands:
+    buf-format:
+      glob: "*.proto"
+      run: buf format -w proto
+      stage_fixed: true
+    buf-lint:
+      glob: "*.proto"
+      run: buf lint proto
+    spotless:
+      glob: "*.java"
+      run: ./gradlew spotlessApply
+      stage_fixed: true
+
+pre-push:
+  commands:
+    buf-breaking:
+      glob: "*.proto"
+      # Against the last release tag; skipped before the first release.
+      skip:
+        - run: "! git describe --tags --abbrev=0 --match 'v*' >/dev/null 2>&1"
+      run: buf breaking proto --against ".git#tag=$(git describe --tags --abbrev=0 --match 'v*'),subdir=proto"
+    test:
+      skip:
+        - run: test ! -x gradlew
+      run: ./gradlew test
