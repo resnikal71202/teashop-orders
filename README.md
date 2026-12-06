@@ -35,6 +35,24 @@ Generated code is not checked in. `./gradlew build` runs
 `uv run buf generate --template proto/buf.gen.yaml` (task `generateFory`), which
 writes Java, Python and Dart to `build/generated/sources/fory/`.
 
+## Dependencies
+
+Locked like `uv.lock`, for Gradle too:
+
+| File | Pins |
+|---|---|
+| `uv.lock` | buf tooling: protoc-gen-fory, fory-compiler, ruff (versions + hashes) |
+| `gradle.lockfile` | every resolved Java dependency, transitive ones included (`LockMode.STRICT`) |
+| `buildscript-gradle.lockfile` | Gradle plugins (Spotless) |
+| `gradle/verification-metadata.xml` | sha256 of every artifact Gradle downloads, incl. google-java-format |
+
+A dependency that is not in the lock state, or an artifact whose checksum
+differs, fails the build. After changing a dependency in `build.gradle.kts`:
+
+```bash
+scripts/gradle-lock.sh   # rewrites the lockfiles and checksums; review the diff
+```
+
 ## Schema rules
 
 - One `.proto` file per message or enum, named after it in snake_case

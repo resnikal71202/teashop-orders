@@ -1,3 +1,8 @@
+// Plugin versions (the classpath of this script) -> buildscript-gradle.lockfile.
+buildscript {
+    configurations.classpath { resolutionStrategy.activateDependencyLocking() }
+}
+
 plugins {
     application
     id("com.diffplug.spotless") version "8.12.0"
@@ -8,6 +13,15 @@ group = "dev.teashop"
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 
 repositories { mavenCentral() }
+
+// Like uv.lock: every resolved version, transitive ones included, is pinned in
+// gradle.lockfile; STRICT fails if a configuration has no lock state. Artifact
+// sha256 sums are checked against gradle/verification-metadata.xml.
+// After changing a dependency: scripts/gradle-lock.sh
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
 
 dependencies {
     // Same release line as fory-compiler, which protoc-gen-fory pins exactly.
@@ -78,4 +92,12 @@ spotless {
         target("src/**/*.java")
         googleJavaFormat()
     }
+}
+
+// Resolves every resolvable configuration, so --write-locks and
+// --write-verification-metadata cover them all (scripts/gradle-lock.sh).
+tasks.register("resolveAndLockAll") {
+    description = "Resolves all configurations."
+    notCompatibleWithConfigurationCache("resolves configurations at execution time")
+    doLast { configurations.filter { it.isCanBeResolved }.forEach { it.resolve() } }
 }
