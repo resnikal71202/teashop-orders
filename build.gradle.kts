@@ -36,7 +36,7 @@ dependencies {
 }
 
 // Fory code from proto/ via buf + the pinned protoc-gen-fory (uv.lock).
-// Writes Java and Python; only Java is compiled here.
+// Writes Java, Python, Dart and TypeScript; only Java is compiled here.
 val foryOut = layout.buildDirectory.dir("generated/sources/fory")
 val generateFory by tasks.registering(Exec::class) {
     description = "Generates Fory code from proto/ (uv run buf generate)."

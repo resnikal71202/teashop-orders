@@ -22,3 +22,7 @@ plugins:
     out: build/generated/sources/fory/dart
     strategy: all
     opt: [lang=dart, require_evolving=true]
+  - local: protoc-gen-fory
+    out: build/generated/sources/fory/ts
+    strategy: all
+    opt: [lang=javascript, require_evolving=true]

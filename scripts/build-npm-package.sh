@@ -23,13 +23,13 @@ stage="$root/build/npm-package"
 (cd "$root/npm" && npm ci --silent --no-audit --no-fund)
 
 rm -rf "$gen" "$stage"
+(cd "$root" && uv run --locked buf generate --template proto/buf.gen.yaml)
+
 mkdir -p "$stage/src"
 majors=()
-for dir in "$root"/proto/teashop/orders/v*/; do
+for dir in "$gen"/teashop/orders/v*/; do
   major=$(basename "$dir")
-  (cd "$root" && uv run --locked buf generate --template proto/buf.gen.js.yaml \
-    --path "proto/teashop/orders/$major" -o "$gen/$major")
-  cp -R "$gen/$major" "$stage/src/$major"
+  cp -R "${dir%/}" "$stage/src/$major"
   # Workaround (xlang/README.md): foryc 1.7.8 writes JS without reference
   # tracking for models without shared references; Java and Python always track
   # them and Java cannot read the result. Force ref tracking in the default
@@ -47,7 +47,7 @@ for dir in "$root"/proto/teashop/orders/v*/; do
   echo "$index" > "$stage/src/$major/index.ts"
   majors+=("$major")
 done
-[[ ${#majors[@]} -gt 0 ]] || { echo "no proto/teashop/orders/v*" >&2; exit 1; }
+[[ ${#majors[@]} -gt 0 ]] || { echo "no generated modules in $gen" >&2; exit 1; }
 
 # Runtime matching the fory-compiler that generated this code.
 fory=$(cd "$root" && uv run --locked python -c 'import importlib.metadata as m; print(m.version("fory-compiler"))')

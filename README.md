@@ -55,8 +55,7 @@ scripts/compat.sh                                # against the last release (nee
 
 Generated code is not checked in. `./gradlew build` runs
 `uv run buf generate --template proto/buf.gen.yaml` (task `generateFory`), which
-writes Java, Python and Dart to `build/generated/sources/fory/`. TypeScript is
-generated per major version (`proto/buf.gen.js.yaml`) by `scripts/build-npm-package.sh`.
+writes Java, Python, Dart and TypeScript to `build/generated/sources/fory/`.
 
 Producer options: `--orders` (3), `--interval-ms` (500), `--step-ms` (1000),
 `--workers` (4), `--queue-capacity` (64), `--cancel-rate` (0.1).
