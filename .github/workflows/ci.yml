@@ -31,7 +31,7 @@ jobs:
         run: git diff --exit-code || { echo "::error::Run 'lefthook install' and re-commit."; exit 1; }
 
   schema:
-    name: buf breaking
+    name: schema (buf breaking, semver)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -40,13 +40,19 @@ jobs:
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
-      # Lower bound only: protobuf wire rules, not Fory's (see PLAN.md, G5).
-      - name: Against the last release tag
+      - uses: astral-sh/setup-uv@v10.4.2 # upstream has no floating major tag
+      # Protobuf's rules; the semver step below applies Fory's.
+      - name: buf breaking against the last release tag
         run: |
           last="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)"
           if [[ -z "$last" ]]; then echo "No release yet, nothing to compare."; exit 0; fi
           echo "Comparing against $last"
           buf breaking proto --against ".git#tag=$last,subdir=proto"
+      # Release tags must have at least the bump that the schema change needs.
+      - name: SemVer bump since the last release
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: scripts/semver-check.sh "$TAG"
 
   generate:
     name: generate

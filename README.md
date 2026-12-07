@@ -85,9 +85,30 @@ scripts/gradle-lock.sh   # rewrites the lockfiles and checksums; review the diff
   (`proto/teashop/orders/v1/order_line.proto`). protoc-gen-fory ≥ 0.1.0a2 merges the
   files of a package, so all files of one package must set the same file options.
 - All messages are `evolving` (Fory compatible mode), so added fields are a minor change. `buf generate` enforces it (`require_evolving=true` in `proto/buf.gen.yaml`): a message with `evolving = false` fails the build.
-- Changing a field's type, number or name inside `vN` is not allowed; add `vN+1` instead.
+- Inside `vN`, only new fields and new types are allowed. Anything else needs `vN+1`:
+  removing, renaming or changing a field or type, and also **a new enum value or
+  oneof case**. Old readers in Java, Python, Dart and TypeScript fail on an unknown
+  enum value, and Rust silently reads it as the default.
 - Signed integers are `sint32`/`sint64`: fory-compiler 1.7.8 maps proto
   `int32`/`int64` to unsigned Fory types.
+
+## Versioning
+
+| Schema change since the last release | Bump |
+|---|---|
+| none (app code only) | patch |
+| new field, message, enum or package `vN` | minor |
+| package `vN` removed | major |
+| anything else inside `vN` | forbidden, add `vN+1` |
+
+`scripts/semver-check.sh` checks this with `fory-semver-check` (protoc-gen-fory) before
+a push that touches `.proto` files and in CI. On a release tag it also fails if the
+version is too low, before anything is published. A larger bump is fine.
+
+```bash
+scripts/semver-check.sh          # which bump does my change need?
+scripts/semver-check.sh 1.2.0    # is this version high enough? (on the commit to tag)
+```
 
 ## Releases
 
